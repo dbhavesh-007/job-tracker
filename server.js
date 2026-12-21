@@ -36,5 +36,24 @@ app.get('/applications', async (req, res) => {
     res.status(500).send('Database error');
   }
 });
+app.post('/applications/:id/status', async (req, res) => {
+  try {
+    await db.query('UPDATE applications SET status = ? WHERE id = ?',
+      [req.body.status, req.params.id]);
+    res.redirect('/');
+  } catch (err) {
+    console.error(err.message);
+    res.status(500).send('Database error');
+  }
+});
 
+app.post('/applications/:id/delete', async (req, res) => {
+  try {
+    await db.query('DELETE FROM applications WHERE id = ?', [req.params.id]);
+    res.redirect('/');
+  } catch (err) {
+    console.error(err.message);
+    res.status(500).send('Database error');
+  }
+});
 app.listen(3000, () => console.log('http://localhost:3000'));

@@ -18,7 +18,24 @@
     .then(res => res.json())
     .then(rows => rows.forEach(a => {
       const li = document.createElement('li');
-      li.textContent = `${a.company} - ${a.role} (${a.status})`;
+      li.textContent = `${a.company} - ${a.role} `;
+
+      const update = document.createElement('form');
+      update.method = 'POST';
+      update.action = `/applications/${a.id}/status`;
+      const select = document.querySelector('select[name=status]').cloneNode(true);
+      select.value = a.status;
+      select.onchange = () => update.submit();
+      update.append(select);
+
+      const remove = document.createElement('form');
+      remove.method = 'POST';
+      remove.action = `/applications/${a.id}/delete`;
+      const button = document.createElement('button');
+      button.textContent = 'Delete';
+      remove.append(button);
+
+      li.append(update, remove);
       document.getElementById('list').appendChild(li);
     }));
 </script>
