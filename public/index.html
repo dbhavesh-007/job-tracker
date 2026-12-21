@@ -60,17 +60,25 @@
 <textarea id="cv" rows="6" cols="60" placeholder="Paste your resume skills"></textarea><br>
 <button id="match">Find missing skills</button>
 <p id="result"></p>
-<script>
-  const skills = ['c', 'c++', 'java', 'javascript', 'python', 'html', 'css', 'react',
-    'node.js', 'express', 'mysql', 'mongodb', 'sql', 'git', 'github', 'linux', 'docker', 'aws'];
-  const words = id => (document.getElementById(id).value.toLowerCase()
-    .match(/[a-z0-9+#.]+/g) || []).map(w => w.replace(/\.+$/, ''));
-  document.getElementById('match').onclick = () => {
-    const jd = words('jd'), cv = words('cv');
-    const wanted = skills.filter(s => jd.includes(s));
-    const missing = wanted.filter(s => !cv.includes(s));
-    document.getElementById('result').textContent =
-      !wanted.length ? 'No listed skills found in the job description.' :
-      missing.length ? 'Missing: ' + missing.join(', ') : 'You match all the listed skills.';
-  };
-</script>
+<style>
+  body { font-family: 'Segoe UI', sans-serif; background: #eef2f7; color: #172033;
+         max-width: 760px; margin: 0 auto; padding: 32px 16px; }
+  h1 { font-size: 2.4rem; margin: 0 0 16px; color: #1e3a8a; }
+  h2 { margin-top: 40px; color: #1e3a8a; }
+  #summary { background: #1e3a8a; color: white; padding: 18px; border-radius: 10px;
+             text-align: center; font-weight: 600; margin: 16px 0; }
+  input, select, textarea, button { font: inherit; padding: 10px 12px; margin: 4px 0;
+             border: 1px solid #c5cede; border-radius: 6px; background: white; }
+  body > form { display: flex; flex-wrap: wrap; gap: 8px; }
+  body > form input { flex: 1 1 160px; }
+  textarea { width: 100%; box-sizing: border-box; }
+  button { background: #2563eb; color: white; border-color: #2563eb; cursor: pointer; }
+  button:hover { background: #1d4ed8; }
+  ul { list-style: none; padding: 0; }
+  li { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; background: white;
+       padding: 10px 16px; margin: 8px 0; border-radius: 8px; border-left: 5px solid #2563eb; }
+  li form:first-of-type { margin-left: auto; }
+  li button { background: white; color: #b91c1c; border-color: #fca5a5; }
+  li button:hover { background: #fee2e2; }
+  #result { font-weight: 600; }
+</style>
