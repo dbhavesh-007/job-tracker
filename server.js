@@ -10,7 +10,22 @@ const db = mysql.createPool({
   database: 'job_tracker'
 });
 
-app.get('/', (req, res) => res.send('Job tracker is running'));
+app.use(express.static('public'));
+app.use(express.urlencoded({ extended: false }));
+
+app.post('/applications', async (req, res) => {
+  const { company, role, status, applied_on } = req.body;
+  try {
+    await db.query(
+      'INSERT INTO applications (company, role, status, applied_on) VALUES (?, ?, ?, ?)',
+      [company, role, status, applied_on || null]
+    );
+    res.redirect('/');
+  } catch (err) {
+    console.error(err.message);
+    res.status(500).send('Database error');
+  }
+});
 
 app.get('/applications', async (req, res) => {
   try {
