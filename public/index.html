@@ -1,5 +1,14 @@
 <!DOCTYPE html>
 <h1>Job Tracker</h1>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+  body { font-family: sans-serif; max-width: 700px; margin: 40px auto; padding: 0 16px; }
+  input, select, button { padding: 8px; margin: 2px; }
+  li { margin: 8px 0; }
+  li form { display: inline; }
+  #summary { font-weight: bold; margin: 16px 0; }
+</style>
+<div id="summary"></div>
 <form method="POST" action="/applications">
   <input name="company" placeholder="Company" required>
   <input name="role" placeholder="Role" required>
@@ -16,6 +25,13 @@
 <script>
   fetch('/applications')
     .then(res => res.json())
+        .then(rows => {
+      const count = s => rows.filter(a => a.status === s).length;
+      document.getElementById('summary').textContent =
+        ['Applied', 'Interview', 'Offer', 'Rejected']
+          .map(s => `${s}: ${count(s)}`).join(' | ');
+      return rows;
+    })
     .then(rows => rows.forEach(a => {
       const li = document.createElement('li');
       li.textContent = `${a.company} - ${a.role} `;
