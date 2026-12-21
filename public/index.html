@@ -55,3 +55,22 @@
       document.getElementById('list').appendChild(li);
     }));
 </script>
+<h2>Skill Matcher</h2>
+<textarea id="jd" rows="6" cols="60" placeholder="Paste the job description"></textarea><br>
+<textarea id="cv" rows="6" cols="60" placeholder="Paste your resume skills"></textarea><br>
+<button id="match">Find missing skills</button>
+<p id="result"></p>
+<script>
+  const skills = ['c', 'c++', 'java', 'javascript', 'python', 'html', 'css', 'react',
+    'node.js', 'express', 'mysql', 'mongodb', 'sql', 'git', 'github', 'linux', 'docker', 'aws'];
+  const words = id => (document.getElementById(id).value.toLowerCase()
+    .match(/[a-z0-9+#.]+/g) || []).map(w => w.replace(/\.+$/, ''));
+  document.getElementById('match').onclick = () => {
+    const jd = words('jd'), cv = words('cv');
+    const wanted = skills.filter(s => jd.includes(s));
+    const missing = wanted.filter(s => !cv.includes(s));
+    document.getElementById('result').textContent =
+      !wanted.length ? 'No listed skills found in the job description.' :
+      missing.length ? 'Missing: ' + missing.join(', ') : 'You match all the listed skills.';
+  };
+</script>
