@@ -1,5 +1,6 @@
 <!DOCTYPE html>
 <h1>Job Tracker</h1>
+<a href="/logout">Log out</a>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <style>
   body { font-family: sans-serif; max-width: 700px; margin: 40px auto; padding: 0 16px; }
@@ -24,7 +25,10 @@
 <ul id="list"></ul>
 <script>
   fetch('/applications')
-    .then(res => res.json())
+        .then(res => {
+      if (res.status === 401) { location.href = '/login.html'; return []; }
+      return res.json();
+    })
         .then(rows => {
       const count = s => rows.filter(a => a.status === s).length;
       document.getElementById('summary').textContent =
@@ -81,4 +85,5 @@
   li button { background: white; color: #b91c1c; border-color: #fca5a5; }
   li button:hover { background: #fee2e2; }
   #result { font-weight: 600; }
+  body > form button { flex: 1 1 100%; }
 </style>
