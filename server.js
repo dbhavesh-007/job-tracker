@@ -9,7 +9,9 @@ const db = mysql.createPool({
   host: 'localhost',
   user: 'root',
   password: process.env.DB_PASSWORD,
-  database: 'job_tracker'
+  
+  database: 'job_tracker',
+  dateStrings: true
 });
 
 app.use(express.static('public'));
@@ -58,11 +60,14 @@ app.get('/logout', (req, res) => {
   req.session.destroy(() => res.redirect('/login.html'));
 });
 
-app.get('/applications', requireLogin, async (req, res) => {
+app.post('/applications', requireLogin, async (req, res) => {
+  const { company, role, status, applied_on, follow_up } = req.body;
   try {
-    const [rows] = await db.query(
-      'SELECT * FROM applications WHERE user_id = ?', [req.session.userId]);
-    res.json(rows);
+    await db.query(
+      'INSERT INTO applications (company, role, status, applied_on, follow_up, user_id) VALUES (?, ?, ?, ?, ?, ?)',
+      [company, role, status, applied_on || null, follow_up || null, req.session.userId]
+    );
+    res.redirect('/');
   } catch (err) {
     console.error(err.message);
     res.status(500).send('Database error');

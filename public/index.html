@@ -1,16 +1,43 @@
 <!DOCTYPE html>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Job Tracker</title>
+<style>
+  body { font-family: 'Segoe UI', sans-serif; background: #eef2f7; color: #172033;
+         max-width: 760px; margin: 0 auto; padding: 32px 16px; }
+  h1 { font-size: 2.4rem; margin: 0 0 8px; color: #1e3a8a; }
+  h2 { margin-top: 40px; color: #1e3a8a; }
+  #summary { background: #1e3a8a; color: white; padding: 18px; border-radius: 10px;
+             text-align: center; font-weight: 600; margin: 16px 0; }
+  input, select, textarea, button { font: inherit; padding: 10px 12px; margin: 4px 0;
+             border: 1px solid #c5cede; border-radius: 6px; background: white; }
+  #add { display: flex; flex-wrap: wrap; gap: 8px; }
+  #add input, #add label { flex: 1 1 160px; }
+  #add label { font-size: 0.85rem; color: #4b5563; }
+  #add label input { width: 100%; box-sizing: border-box; }
+  #add button { flex: 1 1 100%; }
+  #filters { display: flex; gap: 8px; margin-top: 16px; }
+  #filters input { flex: 1; }
+  textarea { width: 100%; box-sizing: border-box; }
+  button { background: #2563eb; color: white; border-color: #2563eb; cursor: pointer; }
+  button:hover { background: #1d4ed8; }
+  ul { list-style: none; padding: 0; }
+  li { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; background: white;
+       padding: 10px 16px; margin: 8px 0; border-radius: 8px; border-left: 5px solid #2563eb; }
+  li.overdue { border-left-color: #dc2626; }
+  .info { flex: 1 1 200px; }
+  .meta { display: block; font-size: 0.85rem; color: #4b5563; }
+  .late { color: #dc2626; font-weight: 600; }
+  li form { display: inline; }
+  li button { background: white; color: #b91c1c; border-color: #fca5a5; }
+  li button:hover { background: #fee2e2; }
+  #result { font-weight: 600; }
+</style>
+
 <h1>Job Tracker</h1>
 <a href="/logout">Log out</a>
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<style>
-  body { font-family: sans-serif; max-width: 700px; margin: 40px auto; padding: 0 16px; }
-  input, select, button { padding: 8px; margin: 2px; }
-  li { margin: 8px 0; }
-  li form { display: inline; }
-  #summary { font-weight: bold; margin: 16px 0; }
-</style>
 <div id="summary"></div>
-<form method="POST" action="/applications">
+
+<form id="add" method="POST" action="/applications">
   <input name="company" placeholder="Company" required>
   <input name="role" placeholder="Role" required>
   <select name="status">
@@ -19,31 +46,95 @@
     <option>Offer</option>
     <option>Rejected</option>
   </select>
-  <input type="date" name="applied_on">
+  <label>Applied on <input type="date" name="applied_on"></label>
+  <label>Follow up on <input type="date" name="follow_up"></label>
   <button>Add</button>
 </form>
+
+<div id="filters">
+  <input id="search" placeholder="Search company or role">
+  <select id="filter">
+    <option>All</option>
+    <option>Applied</option>
+    <option>Interview</option>
+    <option>Offer</option>
+    <option>Rejected</option>
+  </select>
+</div>
 <ul id="list"></ul>
+
+<h2>Skill Matcher</h2>
+<textarea id="jd" rows="6" placeholder="Paste the job description"></textarea><br>
+<textarea id="cv" rows="6" placeholder="Paste your resume skills"></textarea><br>
+<button id="match">Find missing skills</button>
+<p id="result"></p>
+
 <script>
+  const STATUSES = ['Applied', 'Interview', 'Offer', 'Rejected'];
+  const today = new Date().toLocaleDateString('en-CA');
+  const searchBox = document.getElementById('search');
+  const filterBox = document.getElementById('filter');
+  let all = [];
+
   fetch('/applications')
-        .then(res => {
+    .then(res => {
       if (res.status === 401) { location.href = '/login.html'; return []; }
       return res.json();
     })
-        .then(rows => {
-      const count = s => rows.filter(a => a.status === s).length;
-      document.getElementById('summary').textContent =
-        ['Applied', 'Interview', 'Offer', 'Rejected']
-          .map(s => `${s}: ${count(s)}`).join(' | ');
-      return rows;
-    })
-    .then(rows => rows.forEach(a => {
+    .then(rows => { all = rows; render(); });
+
+  searchBox.oninput = render;
+  filterBox.onchange = render;
+
+  function render() {
+    const count = s => all.filter(a => a.status === s).length;
+    document.getElementById('summary').textContent =
+      STATUSES.map(s => `${s}: ${count(s)}`).join(' | ');
+
+    const q = searchBox.value.toLowerCase();
+    const f = filterBox.value;
+    const shown = all.filter(a =>
+      (f === 'All' || a.status === f) &&
+      `${a.company} ${a.role}`.toLowerCase().includes(q));
+
+    const list = document.getElementById('list');
+    list.innerHTML = '';
+    if (!shown.length) {
+      list.innerHTML = '<li>No applications found.</li>';
+      return;
+    }
+
+    shown.forEach(a => {
+      const open = a.status === 'Applied' || a.status === 'Interview';
+      const late = open && a.follow_up && a.follow_up < today;
+
       const li = document.createElement('li');
-      li.textContent = `${a.company} - ${a.role} `;
+      if (late) li.className = 'overdue';
+
+      const info = document.createElement('div');
+      info.className = 'info';
+      const title = document.createElement('strong');
+      title.textContent = `${a.company} - ${a.role}`;
+      const meta = document.createElement('span');
+      meta.className = 'meta';
+      const parts = [];
+      if (a.applied_on) parts.push('Applied: ' + a.applied_on);
+      if (a.follow_up) parts.push('Follow up: ' + a.follow_up);
+      meta.textContent = parts.join(' | ');
+      info.append(title, meta);
+      if (late) {
+        const flag = document.createElement('span');
+        flag.className = 'meta late';
+        flag.textContent = 'Follow-up overdue';
+        info.append(flag);
+      }
 
       const update = document.createElement('form');
       update.method = 'POST';
       update.action = `/applications/${a.id}/status`;
-      const select = document.querySelector('select[name=status]').cloneNode(true);
+      const select = document.createElement('select');
+      select.name = 'status';
+      STATUSES.forEach(s => select.add(new Option(s, s)));
       select.value = a.status;
       select.onchange = () => update.submit();
       update.append(select);
@@ -51,39 +142,26 @@
       const remove = document.createElement('form');
       remove.method = 'POST';
       remove.action = `/applications/${a.id}/delete`;
+      remove.onsubmit = () => confirm('Delete this application?');
       const button = document.createElement('button');
       button.textContent = 'Delete';
       remove.append(button);
 
-      li.append(update, remove);
-      document.getElementById('list').appendChild(li);
-    }));
+      li.append(info, update, remove);
+      list.appendChild(li);
+    });
+  }
+
+  const skills = ['c', 'c++', 'java', 'javascript', 'python', 'html', 'css', 'react',
+    'node.js', 'express', 'mysql', 'mongodb', 'sql', 'git', 'github', 'linux', 'docker', 'aws'];
+  const words = id => (document.getElementById(id).value.toLowerCase()
+    .match(/[a-z0-9+#.]+/g) || []).map(w => w.replace(/\.+$/, ''));
+  document.getElementById('match').onclick = () => {
+    const jd = words('jd'), cv = words('cv');
+    const wanted = skills.filter(s => jd.includes(s));
+    const missing = wanted.filter(s => !cv.includes(s));
+    document.getElementById('result').textContent =
+      !wanted.length ? 'No listed skills found in the job description.' :
+      missing.length ? 'Missing: ' + missing.join(', ') : 'You match all the listed skills.';
+  };
 </script>
-<h2>Skill Matcher</h2>
-<textarea id="jd" rows="6" cols="60" placeholder="Paste the job description"></textarea><br>
-<textarea id="cv" rows="6" cols="60" placeholder="Paste your resume skills"></textarea><br>
-<button id="match">Find missing skills</button>
-<p id="result"></p>
-<style>
-  body { font-family: 'Segoe UI', sans-serif; background: #eef2f7; color: #172033;
-         max-width: 760px; margin: 0 auto; padding: 32px 16px; }
-  h1 { font-size: 2.4rem; margin: 0 0 16px; color: #1e3a8a; }
-  h2 { margin-top: 40px; color: #1e3a8a; }
-  #summary { background: #1e3a8a; color: white; padding: 18px; border-radius: 10px;
-             text-align: center; font-weight: 600; margin: 16px 0; }
-  input, select, textarea, button { font: inherit; padding: 10px 12px; margin: 4px 0;
-             border: 1px solid #c5cede; border-radius: 6px; background: white; }
-  body > form { display: flex; flex-wrap: wrap; gap: 8px; }
-  body > form input { flex: 1 1 160px; }
-  textarea { width: 100%; box-sizing: border-box; }
-  button { background: #2563eb; color: white; border-color: #2563eb; cursor: pointer; }
-  button:hover { background: #1d4ed8; }
-  ul { list-style: none; padding: 0; }
-  li { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; background: white;
-       padding: 10px 16px; margin: 8px 0; border-radius: 8px; border-left: 5px solid #2563eb; }
-  li form:first-of-type { margin-left: auto; }
-  li button { background: white; color: #b91c1c; border-color: #fca5a5; }
-  li button:hover { background: #fee2e2; }
-  #result { font-weight: 600; }
-  body > form button { flex: 1 1 100%; }
-</style>
